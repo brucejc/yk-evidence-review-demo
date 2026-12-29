@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>青梨全端「点对点证据综述推送」交互原型</title>
+<style>
+  :root {
+    --navy: #13233F;
+    --indigo: #2F3B8C;
+    --teal: #1E6A5A;
+    --amber: #E3A33B;
+    --crimson: #9B2C24;
+    --bg: #F1F4F8;
+    --card: #FFFFFF;
+    --border: #DCE2EA;
+    --ink: #1F2422;
+    --muted: #5D6662;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif; background: var(--bg); color: var(--ink); }
+  .topbar { background: var(--navy); color: #fff; padding: 14px 24px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; border-bottom: 3px solid var(--amber); }
+  .topbar h1 { margin: 0; font-size: 17px; font-weight: 700; }
+  .topbar .sub { font-size: 12px; color: #CBD5E1; margin-top: 2px; }
+  .tabs { display: flex; flex-wrap: wrap; gap: 8px; padding: 14px 24px; background: #fff; border-bottom: 1px solid var(--border); }
+  .tab-btn { border: 1px solid var(--border); background: #F8FAFC; color: var(--navy); padding: 8px 14px; border-radius: 6px; font-size: 13px; font-weight: 600; cursor: pointer; transition: all .15s; }
+  .tab-btn.active { background: var(--navy); color: #fff; border-color: var(--navy); }
+  .tab-btn:hover:not(.active) { background: #E9EFF6; }
+  .main { max-width: 1120px; margin: 20px auto; padding: 0 18px 40px; }
+  .panel { display: none; }
+  .panel.active { display: block; }
+  .grid-2 { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 20px; align-items: start; }
+  @media (max-width: 860px) { .grid-2 { grid-template-columns: 1fr; } }
+  .box { background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 18px 20px; box-shadow: 0 2px 10px rgba(19,35,63,0.04); }
+  .badge { display: inline-block; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 4px; margin-bottom: 8px; }
+  .badge-navy { background: #E8EEF7; color: var(--navy); }
+  .badge-teal { background: #E7F3F0; color: var(--teal); }
+  .badge-amber { background: #FDF4E3; color: #945B0C; }
+  .badge-red { background: #F9EAE8; color: var(--crimson); }
+  h2 { margin: 0 0 10px; font-size: 16px; color: var(--navy); }
+  .desc { font-size: 13px; color: var(--muted); line-height: 1.6; margin: 0 0 14px; }
+
+  /* 模拟青梨网页端等待页 */
+  .browser-frame { border: 1px solid #C8D1DC; border-radius: 8px; overflow: hidden; background: #fff; }
+  .browser-bar { background: #EEF2F6; padding: 8px 12px; display: flex; align-items: center; gap: 8px; font-size: 12px; color: #475569; border-bottom: 1px solid #D5DCE4; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+  .ql-web-body { padding: 16px; }
+  .ql-req-card { background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 6px; padding: 12px 14px; margin-bottom: 14px; }
+  .ql-status { display: flex; align-items: center; justify-content: space-between; font-size: 12px; color: var(--teal); font-weight: 600; margin-bottom: 6px; }
+  .ql-push-card { border: 1.5px solid var(--indigo); background: linear-gradient(135deg, #F6F8FE 0%, #FFFFFF 100%); border-radius: 8px; padding: 14px 16px; position: relative; }
+  .ql-push-card::before { content: "同方向证据综述 · 智能匹配推送"; position: absolute; top: -10px; left: 14px; background: var(--indigo); color: #fff; font-size: 10.5px; font-weight: 700; padding: 2px 8px; border-radius: 3px; }
+  .btn-row { display: flex; gap: 10px; margin-top: 12px; flex-wrap: wrap; }
+  .btn { padding: 7px 14px; border-radius: 5px; font-size: 12.5px; font-weight: 600; border: none; cursor: pointer; }
+  .btn-primary { background: var(--navy); color: #fff; }
+  .btn-outline { background: #fff; color: var(--indigo); border: 1px solid var(--indigo); }
+  .btn-amber { background: var(--amber); color: #13233F; }
+
+  /* 模拟手机微信小程序 */
+  .phone { width: 340px; margin: 0 auto; border: 10px solid #1E293B; border-radius: 28px; background: #F2F4F7; overflow: hidden; box-shadow: 0 10px 28px rgba(0,0,0,0.14); }
+  .phone-notch { background: #1E293B; color: #fff; text-align: center; font-size: 11px; padding: 4px 0 6px; }
+  .wx-msg { background: #fff; margin: 12px; border-radius: 8px; padding: 12px 14px; border: 1px solid #E5E7EB; }
+  .wx-title { font-size: 13.5px; font-weight: 700; color: #111827; margin-bottom: 8px; display: flex; justify-content: space-between; }
+  .wx-kv { font-size: 12px; line-height: 1.7; color: #374151; }
+  .wx-kv span { color: #6B7280; display: inline-block; width: 66px; }
+  .wx-foot { margin-top: 10px; padding-top: 8px; border-top: 1px solid #F1F5F9; font-size: 12px; color: var(--indigo); font-weight: 600; display: flex; justify-content: space-between; }
+  .miniapp-card { background: #fff; margin: 0 12px 14px; border-radius: 8px; padding: 12px 14px; border: 1px solid #E5E7EB; }
+
+  /* 触发规则表 */
+  .rule-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  .rule-table th { background: #F1F5F9; color: var(--navy); text-align: left; padding: 8px 10px; border-bottom: 2px solid #CBD5E1; }
+  .rule-table td { padding: 8px 10px; border-bottom: 1px solid #E2E8F0; vertical-align: top; line-height: 1.5; }
+  .toast { margin-top: 10px; padding: 10px 12px; border-radius: 6px; background: #ECFDF5; border: 1px solid #A7F3D0; color: #065F46; font-size: 12.5px; display: none; }
+  .topic-select { padding: 6px 10px; border: 1px solid #CBD5E1; border-radius: 5px; font-size: 12.5px; background: #fff; margin-bottom: 12px; width: 100%; }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div>
+    <h1>青梨文献传递全端「点对点证据综述推送」交互原型</h1>
+    <div class="sub">基于《大模型幻觉与引用可信度》综述｜覆盖网页端 · 微信小程序 · 资源管理 · 原文传递</div>
+  </div>
+  <div style="font-size:12px;color:#E3A33B;font-weight:600;">北京盈科千信科技有限公司 · 证据综述项目组</div>
+</div>
+
+<div class="tabs">
+  <button class="tab-btn active" onclick="showTab(0)">① 青梨网页端：文献传递结果页推送</button>
+  <button class="tab-btn" onclick="showTab(1)">② 青梨微信小程序：服务通知 + 综述雷达</button>
+  <button class="tab-btn" onclick="showTab(2)">③ 资源管理：已传递文献与综述匹配</button>
+  <button class="tab-btn" onclick="showTab(3)">④ 原文传递：发现综述引用文献后继续获取</button>
+</div>
+
+<div class="main">
+
+  <!-- TAB 0: 青梨网页端 -->
+  <div class="panel active" id="panel-0">
+    <div class="grid-2">
+      <div class="box">
+        <span class="badge badge-navy">网页端真实触发场景 · 可切换学科主题测试</span>
+        <h2>当师生在青梨查一篇外文文献时，顺势推送同主题综述</h2>
+        <label style="font-size:12px;color:var(--muted);display:block;margin-bottom:4px;">切换用户当前在青梨检索/传递的文献主题（实时联动右侧推送卡）：</label>
+        <select class="topic-select" id="web-topic" onchange="updateWebPush()">
+          <option value="B">检索关键词：“LLM hallucination fabricated citations”（命中专题综述）</option>
+          <option value="T05">检索关键词："ESR1 mutation oral SERD elacestrant"（命中 T05·乳腺癌内分泌治疗）</option>
+          <option value="T04">检索关键词："clinical LLM medical agent RCT"（命中 T04·医学大模型与临床智能体）</option>
+          <option value="T01">检索关键词："SWE-bench coding agent software"（命中 T01·编码智能体）</option>
+          <option value="C">检索关键词："generative AI academic library reference"（命中 C 篇·图书馆转型）</option>
+        </select>
+
+        <div class="browser-frame">
+          <div class="browser-bar">
+            <span class="dot" style="background:#EF4444"></span>
+            <span class="dot" style="background:#F59E0B"></span>
+            <span class="dot" style="background:#10B981"></span>
+            <span style="margin-left:6px;">qingli.newacademic.net / 文献传递进度页</span>
+          </div>
+          <div class="ql-web-body">
+            <div class="ql-req-card">
+              <div class="ql-status">
+                <span>● 正在通过机构馆际通道获取全文（预计 18 秒送达邮箱）</span>
+                <span style="color:var(--muted);">单号 #QL20261217-8841</span>
+              </div>
+              <div id="web-paper-title" style="font-size:13.5px;font-weight:700;color:#13233F;">
+                Walters W H, Wilder E I. (2023). Fabrication and errors in the bibliographic citations generated by ChatGPT. Scientific Reports.
+              </div>
+            </div>
+
+            <div class="ql-push-card">
+              <div style="margin-top:4px;font-size:14.5px;font-weight:700;color:var(--navy);" id="web-rev-title">
+                您正在查的这篇文献，已纳入《大模型幻觉与引用可信度》证据综述（268篇文献）
+              </div>
+              <div style="font-size:12.5px;color:#334155;line-height:1.6;margin-top:6px;" id="web-rev-bluf">
+                核心结论：检索增强能压低“文献不存在”，但无法消除“文献存在却不支持论断”的风险；50条未核验AI书目仍有约79%概率含至少1条虚构。
+              </div>
+              <div style="background:#FFFDF5;border:1px solid #EAE0C2;padding:8px 10px;border-radius:4px;margin-top:8px;font-size:12px;color:#5D4715;" id="web-rev-quote">
+                <strong>逐字核验样例：</strong>本文已定位该研究中 GPT‑3.5 与 GPT‑4 虚构引用比例分别为 <mark style="background:#FFE98A;padding:0 3px;font-weight:bold;">55% 与 18%</mark> 的原文出处与评估口径。
+              </div>
+              <div class="btn-row">
+                <button class="btn btn-primary" onclick="triggerToast('web-toast', '已展示《大模型幻觉与引用可信度》专题摘要卡，并记录“AI 引用可信度”研究兴趣。')">查看专题摘要卡</button>
+                <button class="btn btn-outline" onclick="triggerToast('web-toast', '已打开专题摘要与原文来源页，可继续查看该研究引用的原文。')">查看综述证据与原文来源</button>
+                <button class="btn btn-amber" onclick="triggerToast('web-toast', '已打开课题方向输入框，可提交科研主题并匹配相关文献与综述。')">围绕课题继续检索</button>
+              </div>
+              <div class="toast" id="web-toast"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="box">
+        <span class="badge badge-teal">点对点触发规则与转化逻辑</span>
+        <h2>为什么“等待页 + 传递成功页”转化率最高？</h2>
+        <p class="desc">用户提交青梨文献传递后有 10–30 秒天然注意力停顿，且此时意图极其明确（正在读该细分方向文献）。与盲目弹窗不同，这是“顺水推舟的延伸阅读”：</p>
+        <table class="rule-table">
+          <thead>
+            <tr><th>触发条件</th><th>推送内容</th><th>转化路径</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>单次传递命中 13 篇综述的<strong>2,720 条已引文献 DOI/题名</strong></td>
+              <td>强提醒：“您刚传的这篇文献在《XX综述》第 X 章被深度引用与核验”</td>
+              <td>点击看 1 页摘要卡 → 转化完整版阅读 / 反哺同章其余参考文献继续用青梨传递</td>
+            </tr>
+            <tr>
+              <td>未中精确 DOI，但题名/摘要命中<strong>学科词表</strong>（如 ESR1、PINN、空间多组学）</td>
+              <td>弱提醒：“正在关注【领域】？75页中英文证据综述免费领摘要”</td>
+              <td>沉淀个人学科标签 → 后续新刊/速报微信服务通知唤醒</td>
+            </tr>
+            <tr>
+              <td>同一用户 7 天内传递同一方向<strong>≥3篇文献</strong>（高活跃研判）</td>
+              <td>弹出“课题级定制评估”轻入口（仅限开题/立项参考，不写代写词）</td>
+              <td>收集机构/课题组线索 → 董建超 1 对 1 跟进定制速评或专题综述</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 1: 微信小程序 -->
+  <div class="panel" id="panel-1">
+    <div class="grid-2">
+      <div class="box" style="background:#F8FAFC;">
+        <div class="phone">
+          <div class="phone-notch">微信服务通知 · 青梨学术</div>
+          <div class="wx-msg">
+            <div class="wx-title">
+              <span>文献传递送达 &amp; 学科证据速递</span>
+              <span style="font-size:11px;color:#9CA3AF;">刚刚</span>
+            </div>
+            <div class="wx-kv">
+              <div><span>传递状态</span><strong>已找到全文（PDF已发邮箱）</strong></div>
+              <div><span>匹配专题</span>肿瘤学 · 大模型幻觉与引用可信度</div>
+              <div><span>核心发现</span>报告梳理文献实体、书目信息与论断支持三层核验方法</div>
+              <div><span>附赠材料</span>免费领《专题摘要卡》+ 综述中引用文献的原文传递入口</div>
+            </div>
+            <div class="wx-foot" style="cursor:pointer;" onclick="triggerToast('wx-toast', '模拟跳转至青梨小程序【大模型幻觉与引用可信度专题页】：先看1页摘要卡，底部浮窗可一键复制175篇青梨传递包，或申请科室定制简报。')">
+              <span>点击进入青梨小程序查看</span>
+              <span>&gt;</span>
+            </div>
+          </div>
+
+          <div class="miniapp-card">
+            <div style="font-size:12px;font-weight:700;color:var(--teal);margin-bottom:6px;">青梨小程序内 · 「我的科研雷达」</div>
+            <div style="font-size:12px;color:#374151;line-height:1.55;">
+              基于您近期传递的文献，为您匹配以下相关证据综述：
+            </div>
+            <div style="margin-top:8px;padding:8px 10px;background:#F8FAFC;border-left:3px solid var(--navy);font-size:12px;">
+              <strong>1. 大模型幻觉与引用可信度</strong>（75页）<br>
+              <span style="color:var(--muted);">含268篇参考文献 · 10项核心判断 · 专题摘要可读</span>
+            </div>
+            <div style="margin-top:6px;padding:8px 10px;background:#F8FAFC;border-left:3px solid var(--indigo);font-size:12px;">
+              <strong>2. 生成式 AI 与图书馆服务转型</strong>（77页）<br>
+              <span style="color:var(--muted);">含279条相关资料 · 可继续查看图书馆应用证据</span>
+            </div>
+            <button class="btn btn-primary" style="width:100%;margin-top:10px;" onclick="triggerToast('wx-toast', '已生成专题摘要分享卡，可转发给导师或课题组继续阅读。')">生成专题摘要分享卡片</button>
+          </div>
+          <div class="toast" id="wx-toast" style="margin:0 12px 12px;"></div>
+        </div>
+      </div>
+
+      <div class="box">
+        <span class="badge badge-teal">微信生态点对点运营闭环</span>
+        <h2>微信小程序：低打扰高打开率的“服务通知随行夹带”</h2>
+        <p class="desc">微信生态严禁无授权群发营销消息，但青梨小程序拥有天然的<strong>“文献传递结果订阅消息”</strong>合法触点——用户每次发起传递都会勾选一次“接收传递进度通知”。</p>
+        <table class="rule-table">
+          <thead>
+            <tr><th>触点节点</th><th>合法合规话术设计</th><th>裂变与转化机制</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>1. 传递成功服务通知</strong>（第4行备注字段）</td>
+              <td>不放硬广，只放“匹配到《XX》75页证据综述（含您刚查的文献），点此领1页摘要卡”</td>
+              <td>打开率远高于纯营销推送，直接把单篇工具用户留存为内容读者</td>
+            </tr>
+            <tr>
+              <td><strong>2. 小程序内「一键传课题组」</strong></td>
+              <td>一页摘要卡支持微信原生转发卡片，自动附带“本校图书馆已购青梨，师生可免费查看摘要”</td>
+              <td><strong>学生发现 → 转发导师/课题组 → 导师发起定制综述或向学院/图书馆推荐采购</strong></td>
+            </tr>
+            <tr>
+              <td><strong>3. 小程序“定制选题许愿池”</strong></td>
+              <td>当用户检索不到某新兴课题的现成综述时，提供“提交您的研究问题，48小时内免费反馈文献密度评估”</td>
+              <td>收集真实长尾需求：多人许愿即自动进选题库（V2.0/V2.5/V2.8），单人高意向直转定制单</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 2: 图书馆机构后台 -->
+  <div class="panel" id="panel-2">
+    <div class="grid-2">
+      <div class="box">
+        <span class="badge badge-amber">面向科研用户的资源管理匹配</span>
+        <h2>青梨机构管理后台：用“本校读者热搜需求”卖出证据综述</h2>
+        <div style="background:#F8FAFC;border:1px solid #CBD5E1;border-radius:6px;padding:14px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #E2E8F0;padding-bottom:8px;margin-bottom:10px;">
+            <strong style="color:var(--navy);font-size:13.5px;">某“双一流”高校图书馆 · 2026年12月青梨读者需求洞察简报</strong>
+            <span style="font-size:11px;background:#FEF3C7;color:#92400E;padding:2px 6px;border-radius:3px;">馆员专属推送</span>
+          </div>
+          <div style="font-size:12.5px;line-height:1.65;color:#334155;">
+            本月贵校师生通过青梨累计发起 <strong>1,248 次</strong> 文献传递，需求高度集中于以下 3 个尚未成体系购置情报库的方向：
+          </div>
+          <ul style="font-size:12.5px;line-height:1.65;color:#1F2422;padding-left:18px;margin:8px 0;">
+            <li><strong>AI 与计算工程（412次）：</strong>集中在推理加速（T02）、编码智能体（T01）与评测基准（T03）。</li>
+            <li><strong>临床医学与肿瘤转化（365次）：</strong>集中在医学大模型（T04）与空间多组学（T07）。</li>
+            <li><strong>图书馆与科研诚信治理（98次）：</strong>集中在论文工厂防范（A篇）与大模型引用核验（B篇）。</li>
+          </ul>
+          <div style="background:#ECFDF5;border:1px solid #A7F3D0;border-radius:5px;padding:10px 12px;font-size:12.5px;color:#065F46;">
+            <strong>为您备好现成学科服务弹药：</strong>以上 5 个热点方向的《证据综述（75–82页）》与《1页摘要卡》已就绪。青梨老客户可申请<strong>“创始成员”首年7折（学科版3.36万/年）</strong>，或将本校重点院系课题提交给我们定制《院系学科态势专报》。
+          </div>
+          <div class="btn-row">
+            <button class="btn btn-primary" onclick="triggerToast('lib-toast', '已向该馆学科服务部主任发送全套【13篇一页摘要卡合辑】及《馆员学科服务共建方案》！')">一键下载本校匹配综述摘要包</button>
+            <button class="btn btn-amber" onclick="triggerToast('lib-toast', '已生成面向该校图书馆2027年“学科建设/年中调剂经费”的立项论证模板！')">申请“创始成员”试读与报价单</button>
+          </div>
+          <div class="toast" id="lib-toast"></div>
+        </div>
+      </div>
+
+      <div class="box">
+        <span class="badge badge-navy">B端核心杀手锏 · 让图书馆愿意买单</span>
+        <h2>把“文献传递数据”升级为图书馆的“学科情报决策闭环”</h2>
+        <p class="desc">正如《V1.6 商业化方案》指出的，图书馆不缺一份普通PDF，图书馆缺的是<strong>“向院系证明学科服务价值 + 指导电子资源采选”的依据</strong>。</p>
+        <ul style="font-size:13px;line-height:1.75;color:#334155;padding-left:18px;">
+          <li><strong>节点精准抓手：</strong>借 12 月—1 月青梨年末续订窗口期，随年度《青梨传递服务年报》自动附带一页《本校读者热点对应的证据综述清单》，实现 <strong>0 额外获客成本触达</strong>。</li>
+          <li><strong>联合服务而非单纯卖内容：</strong>为图书馆提供带本馆 Logo 联名的《1页摘要卡》，由学科馆员发给对应学院院长/科研秘书，既帮图书馆做政绩，又直接撬动学院“双一流”或科研经费采购定制综述。</li>
+          <li><strong>反哺青梨续订：</strong>综述引用的 170–283 篇文献直接生成“一键青梨补全包”，图书馆后台能看到综述带动的真实全文传递量，续订理由更硬。</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 3: WPS/浏览器插件 -->
+  <div class="panel" id="panel-3">
+    <div class="grid-2">
+      <div class="box">
+        <span class="badge badge-red">WPS“随手传” &amp; 浏览器插件侧边栏</span>
+        <h2>写作/读文献补全引文时，精准切入“引用核验与体检”</h2>
+        <div style="border:1px solid #CBD5E1;border-radius:6px;overflow:hidden;">
+          <div style="background:#2B579A;color:#fff;padding:7px 12px;font-size:12px;font-weight:600;">
+            WPS 论文写作中 · 「随手传」右侧插件栏
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 230px;min-height:240px;">
+            <div style="padding:14px;background:#fff;border-right:1px solid #E2E8F0;font-size:12.5px;line-height:1.7;color:#475569;">
+              <div style="font-weight:700;color:#1F2422;margin-bottom:6px;">[正文草稿片段]</div>
+              ……近年来关于大模型推理优化与引用可信度的研究迅速增长（Zhang et al., 2025; <span style="background:#FEE2E2;border-bottom:2px dashed #DC2626;padding:0 2px;">Smith, 2024, DOI:10.1145/xxxx</span>）……
+              <div style="margin-top:14px;font-size:11.5px;color:#94A3B8;">（用户选中残缺引文，点击“随手传补全全文”）</div>
+            </div>
+            <div style="padding:12px;background:#F8FAFC;font-size:12px;">
+              <div style="font-weight:700;color:var(--crimson);margin-bottom:6px;">⚠ 引文核验提示</div>
+              <div style="color:#334155;line-height:1.5;margin-bottom:8px;">
+                您检索的 DOI 存在异常或指向另一篇文献（与《B篇：大模型幻觉与引用可信度》中揭示的 <strong>12.5% DOI 劫持</strong>特征一致）。
+              </div>
+              <div style="background:#fff;border:1px solid #CBD5E1;border-radius:4px;padding:8px;margin-bottom:8px;">
+                <strong style="color:var(--navy);">如何确保文稿50条引用零虚构？</strong><br>
+                <span style="color:var(--muted);">免费看《B篇》核验工作流摘要，或上传文稿试跑引用体检。</span>
+              </div>
+              <button class="btn btn-primary" style="width:100%;font-size:11.5px;margin-bottom:6px;" onclick="triggerToast('wps-toast', '已打开《B篇：学术场景引用核验工作流》一页卡，展示“存在性+原文支持性”两层核验方法！')">看《引用核验工作流》摘要</button>
+              <button class="btn btn-outline" style="width:100%;font-size:11.5px;" onclick="triggerToast('wps-toast', '已跳转至“Service 04 证据核验与审校”预约页（严守合规红线：仅核验引文真实性与论据一致性，不提供代写）。')">预约机构/期刊引文体检</button>
+            </div>
+          </div>
+          <div class="toast" id="wps-toast" style="margin:10px;"></div>
+        </div>
+      </div>
+
+      <div class="box">
+        <span class="badge badge-navy">玄鸟生态联动与红线隔离</span>
+        <h2>插件侧边栏如何既转化高客单、又不踩“代写”红线？</h2>
+        <ul style="font-size:13px;line-height:1.75;color:#334155;padding-left:18px;">
+          <li><strong>痛点触发时机：</strong>用户在 WPS“随手传”遇到<em>“该文献疑似不存在 / DOI 解析指向另一篇文章 / 截图引文残缺”</em>时，是对“引用可信度”和“人工核查耗时”感受最痛的一刻，此时推 B 篇综述与 Service 04 核验服务最自然。</li>
+          <li><strong>严格的合规与品牌隔离：</strong>插件侧边栏绝不出现“一键生成综述”“降重”“去 AIGC”等字样；话术严格锁定<strong>“引文真实性核验”“原文出处定位”“研究立项证据扫描”</strong>。</li>
+          <li><strong>B/C 双端分流：</strong>个人研究生点击可付费 19.9 元解锁单篇或 198 元/年加入会员（128 元学生价）；科研团队、期刊编辑或企业研发点击可直接预约 1–3 周人工+程序混合的 Service 04 证据审校服务。</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+const TOPICS = {
+  "B": {
+    paper: "Walters W H, Wilder E I. (2023). Fabrication and errors in the bibliographic citations generated by ChatGPT. Scientific Reports.",
+    title: "您正在查的这篇文献，已纳入《大模型幻觉与引用可信度》证据综述（268篇文献）",
+    bluf: "核心结论：检索增强能压低“文献不存在”，但无法消除“文献存在却不支持论断”的风险；50条未核验AI书目仍有约79%概率含至少1条虚构。",
+    quote: "<strong>逐字核验样例：</strong>本文已为您定位该研究关键数字 <mark style='background:#FFE98A;padding:0 3px;font-weight:bold;'>146,932</mark> 条幻觉引用的原文出处与口径说明。"
+  },
+  "T05": {
+    paper: "Bidard FC, et al. (2025/2026). Switch to camizestrant or elacestrant upon ESR1 ctDNA emergence in ER+/HER2- breast cancer.",
+    title: "您正在查的这篇文献，已纳入《ER+/HER2− 乳腺癌内分泌治疗新格局》证据综述（75页 · 268篇参考文献）",
+    bluf: "核心结论：口服 SERD 与 PROTAC 降解剂单药获益集中于 ESR1 突变人群，FDA 2023—2026 年已批准 6 项突变限定适应证，但分子进展即换药尚待 OS 证实。",
+    quote: "<strong>逐字核验样例：</strong>已标明 SERENA-6 期中 PFS HR <mark style='background:#FFE98A;padding:0 3px;font-weight:bold;'>0.44</mark> 与 3 项后线 III 期突变人群 HR 0.55–0.62 的原文出处。"
+  },
+  "T04": {
+    paper: "Goh E, et al. Large language model influence on diagnostic reasoning: a randomized clinical trial.",
+    title: "您正在查的这篇文献，已纳入《从大语言模型到临床智能体》证据综述（78页 · 179篇文献）",
+    bluf: "核心结论：4,609 项医学大模型评测中前瞻随机试验仅 19 项（约 0.4%）；医生加 AI 得分（76%）常不优于模型单独，错误建议可使诊断准确率下降 14.0 个百分点。",
+    quote: "<strong>逐字核验样例：</strong>已完整整理临床语音病历缩短时间 <mark style='background:#FFE98A;padding:0 3px;font-weight:bold;'>9.5%</mark> 与出院小结独立错误数对比的原文页码。"
+  },
+  "T01": {
+    paper: "SWE-bench Verified & METR agent time-horizon evaluations in real-world software engineering (2025–2026).",
+    title: "您正在查的这篇文献，已纳入《编码智能体：能力、评测与失效模式》证据综述（80页 · 197篇文献）",
+    bluf: "核心结论：静态基准分数快速上升不等于真实软件工程提效——资深开发者现场实验用 AI 后完成时间反而增加 19%，而参与者自估缩短 20%。",
+    quote: "<strong>逐字核验样例：</strong>已核对 SWE-bench 剔除问题样本后解决率由 12.47% 降至 <mark style='background:#FFE98A;padding:0 3px;font-weight:bold;'>3.97%</mark> 的原文出处。"
+  },
+  "C": {
+    paper: "Pan XF (2026) & Wang S et al. (SIGIR 2023). Generative AI integration, RAG reference precision and MeSH generation in libraries.",
+    title: "您正在查的这篇文献，已纳入《生成式人工智能与图书馆服务转型》证据综述（75页 · 279篇文献）",
+    bluf: "核心结论：表现较好的图书馆 AI 系统均在模型外接入了馆藏、词表与规范数据并保留人工核验；未接本地知识库时生成 MeSH 词有 55% 不在词表中。",
+    quote: "<strong>逐字核验样例：</strong>已逐字核验本地知识库检索增强咨询精确率 <mark style='background:#FFE98A;padding:0 3px;font-weight:bold;'>0.82</mark>（对照基线约 0.74）的中文期刊原文出处。"
+  }
+};
+
+function showTab(idx) {
+  document.querySelectorAll('.tab-btn').forEach((b, i) => b.classList.toggle('active', i === idx));
+  document.querySelectorAll('.panel').forEach((p, i) => p.classList.toggle('active', i === idx));
+}
+
+function updateWebPush() {
+  const k = document.getElementById('web-topic').value;
+  const d = TOPICS[k];
+  document.getElementById('web-paper-title').innerText = d.paper;
+  document.getElementById('web-rev-title').innerText = d.title;
+  document.getElementById('web-rev-bluf').innerText = d.bluf;
+  document.getElementById('web-rev-quote').innerHTML = d.quote;
+  document.getElementById('web-toast').style.display = 'none';
+}
+
+function triggerToast(id, msg) {
+  const el = document.getElementById(id);
+  el.innerText = msg;
+  el.style.display = 'block';
+}
+</script>
+</body>
+</html>
